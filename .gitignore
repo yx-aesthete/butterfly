@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Secrets
+.env
+.env.*
+!.env.example
+.roboflow_key
+
+# Data, recordings and trained models (too large or third-party)
+model/dataset*/
+model/*.voc/
+model/wyniki*/
+model/aXeleRate/
+*.zip
+*.kmodel
+*.h5
+*.tflite
+*.webm
+*.mp4
+
+# OS
+.DS_Store

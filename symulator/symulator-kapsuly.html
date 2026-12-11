@@ -1,0 +1,803 @@
+<title>Symulator kapsuły ratunkowej</title>
+<style>
+:root{
+  --bg:#EDF0F1;--surface:#FBFCFC;--ink:#1B2529;--muted:#5E6E76;--faint:#8FA0A8;
+  --line:#D6DDE0;--accent:#E8590C;--accent-ink:#B34509;--ok:#2F9E62;--warn:#B07B18;--bad:#C94141;
+  --chip:#E4E9EB;--hull:#B9C4C9;--hull2:#8FA0A8;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#10171B;--surface:#192328;--ink:#E6ECEE;--muted:#9AAAB2;--faint:#6B7C85;
+  --line:#2B3840;--accent:#E8590C;--accent-ink:#FF8A4A;--ok:#3FB878;--warn:#D9A23C;--bad:#E06060;
+  --chip:#243036;--hull:#3A4A52;--hull2:#5A6E78;
+}}
+:root[data-theme="light"]{
+  --bg:#EDF0F1;--surface:#FBFCFC;--ink:#1B2529;--muted:#5E6E76;--faint:#8FA0A8;
+  --line:#D6DDE0;--accent:#E8590C;--accent-ink:#B34509;--ok:#2F9E62;--warn:#B07B18;--bad:#C94141;
+  --chip:#E4E9EB;--hull:#B9C4C9;--hull2:#8FA0A8;
+}
+:root[data-theme="dark"]{
+  --bg:#10171B;--surface:#192328;--ink:#E6ECEE;--muted:#9AAAB2;--faint:#6B7C85;
+  --line:#2B3840;--accent:#E8590C;--accent-ink:#FF8A4A;--ok:#3FB878;--warn:#D9A23C;--bad:#E06060;
+  --chip:#243036;--hull:#3A4A52;--hull2:#5A6E78;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-variant-numeric:tabular-nums}
+header{padding:20px 24px 12px;display:flex;flex-wrap:wrap;gap:12px;align-items:baseline}
+header h1{font-size:20px;font-weight:600;margin:0}
+header .sub{color:var(--muted);font-size:13px}
+.badges{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.badge{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;padding:3px 10px;border-radius:999px;
+  background:var(--chip);color:var(--muted);white-space:nowrap}
+.badge b{color:var(--ink);font-weight:600}
+main{display:grid;grid-template-columns:340px 1fr;gap:16px;padding:0 24px 32px;max-width:1320px}
+@media (max-width:920px){main{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.group{margin-bottom:18px}
+.group:last-child{margin-bottom:0}
+.group h2{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;font-weight:600;text-transform:uppercase;
+  letter-spacing:.12em;color:var(--muted);margin:0 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.param{display:grid;grid-template-columns:1fr 64px;gap:8px;align-items:center;margin-bottom:9px}
+.param label{font-size:13px;display:block}
+.param .rowtop{display:flex;justify-content:space-between;align-items:baseline}
+.param input[type=range]{width:100%;accent-color:var(--accent);margin:2px 0 0;display:block}
+.param input[type=number],.param select{width:64px;font:12.5px ui-monospace,Menlo,monospace;color:var(--ink);
+  background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 5px;text-align:right}
+.param select{width:100%;text-align:left}
+.param.selrow{grid-template-columns:1fr}
+.unit{color:var(--faint);font-size:11.5px;margin-left:4px}
+.right{display:flex;flex-direction:column;gap:16px}
+.card h3{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;font-weight:600;text-transform:uppercase;
+  letter-spacing:.12em;color:var(--muted);margin:0 0 12px}
+.card h3 .hint{float:right;letter-spacing:0;text-transform:none;font-weight:400;color:var(--faint)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tile .k{font-size:12px;color:var(--muted)}
+.tile .v{font-family:ui-monospace,Menlo,monospace;font-size:21px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+.tile .d{font-size:11.5px;color:var(--faint);margin-top:2px}
+.tile .v.accent{color:var(--accent-ink)}
+svg text{font-family:ui-monospace,Menlo,monospace}
+canvas{display:block;width:100%;border-radius:8px;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.checks{display:flex;flex-direction:column;gap:8px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:13.5px}
+.dot{flex:0 0 10px;width:10px;height:10px;border-radius:50%;margin-top:5px}
+.check .why{color:var(--muted);font-size:12.5px}
+.legendrow{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted)}
+.legendrow span{display:inline-flex;align-items:center;gap:5px}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+#tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);
+  border-radius:8px;padding:6px 9px;font:12px ui-monospace,Menlo,monospace;color:var(--ink);
+  box-shadow:0 2px 8px rgba(0,0,0,.12);display:none;white-space:nowrap;z-index:5}
+.note{font-size:12.5px;color:var(--muted);line-height:1.55;margin-top:10px}
+table.dims{width:100%;border-collapse:collapse;font-size:13px}
+table.dims td,table.dims th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}
+table.dims td:last-child{font-family:ui-monospace,Menlo,monospace;text-align:right;font-variant-numeric:tabular-nums}
+table.dims th{font-family:ui-monospace,Menlo,monospace;font-size:11px;text-transform:uppercase;
+  letter-spacing:.1em;color:var(--muted);font-weight:600}
+.btnrow{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+button{font:13.5px system-ui,sans-serif;font-weight:500;color:var(--ink);background:var(--chip);
+  border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.phases{display:flex;flex-direction:column;gap:0;margin-top:4px}
+.phase{display:grid;grid-template-columns:14px 1fr auto;gap:12px;align-items:stretch}
+.phase .bar{width:14px;border-radius:3px}
+.phase .body{padding:9px 0 13px}
+.phase .t{font-size:13.5px;font-weight:500}
+.phase .d{font-size:12.5px;color:var(--muted);margin-top:1px}
+.phase .nums{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--muted);
+  text-align:right;padding:9px 0;white-space:nowrap;font-variant-numeric:tabular-nums}
+.phase .nums b{color:var(--ink)}
+</style>
+
+<header>
+  <h1>Symulator kapsuły ratunkowej</h1>
+  <span class="sub">dart z 4 lotkami · model Barrowmana · wersja 2</span>
+  <div class="badges">
+    <span class="badge">masa <b id="bMass">—</b></span>
+    <span class="badge">stabilność <b id="bMargin">—</b></span>
+    <span class="badge">opadanie <b id="bVel">—</b></span>
+  </div>
+</header>
+
+<main>
+<aside class="panel" id="params">
+  <div class="group"><h2>Kadłub</h2>
+    <div class="param"><div><div class="rowtop"><label for="D">Średnica <span class="unit">mm</span></label></div>
+      <input type="range" id="D" min="50" max="90" value="70" step="1"></div><input type="number" id="Dn" value="70"></div>
+    <div class="param"><div><div class="rowtop"><label for="L">Długość całkowita <span class="unit">mm</span></label></div>
+      <input type="range" id="L" min="180" max="350" value="260" step="5"></div><input type="number" id="Ln" value="260"></div>
+    <div class="param selrow"><div><label for="noseType">Kształt dziobu</label>
+      <select id="noseType"><option value="ogive">ogiwalny (zaokrąglony)</option><option value="cone">stożkowy</option><option value="flat">tępy / poduszka z przodu</option></select></div></div>
+    <div class="param"><div><div class="rowtop"><label for="Lnose">Długość dziobu <span class="unit">mm</span></label></div>
+      <input type="range" id="Lnose" min="30" max="80" value="50" step="1"></div><input type="number" id="Lnosen" value="50"></div>
+    <div class="param"><div><div class="rowtop"><label for="Cd">Wsp. oporu Cd <span class="unit">–</span></label></div>
+      <input type="range" id="Cd" min="0.5" max="1.2" value="0.8" step="0.05"></div><input type="number" id="Cdn" value="0.8" step="0.05"></div>
+  </div>
+  <div class="group"><h2>Lotki (4 szt.)</h2>
+    <div class="param"><div><div class="rowtop"><label for="cr">Cięciwa u nasady <span class="unit">mm</span></label></div>
+      <input type="range" id="cr" min="30" max="100" value="60" step="1"></div><input type="number" id="crn" value="60"></div>
+    <div class="param"><div><div class="rowtop"><label for="ct">Cięciwa na końcu <span class="unit">mm</span></label></div>
+      <input type="range" id="ct" min="10" max="80" value="30" step="1"></div><input type="number" id="ctn" value="30"></div>
+    <div class="param"><div><div class="rowtop"><label for="s">Rozpiętość (wysokość) <span class="unit">mm</span></label></div>
+      <input type="range" id="s" min="20" max="80" value="55" step="1"></div><input type="number" id="sn" value="55"></div>
+    <div class="param"><div><div class="rowtop"><label for="sweep">Skos krawędzi natarcia <span class="unit">mm</span></label></div>
+      <input type="range" id="sweep" min="0" max="40" value="15" step="1"></div><input type="number" id="sweepn" value="15"></div>
+    <div class="param"><div><div class="rowtop"><label for="xf">Pozycja lotek od dziobu <span class="unit">mm</span></label></div>
+      <input type="range" id="xf" min="100" max="290" value="190" step="1"></div><input type="number" id="xfn" value="190"></div>
+    <div class="param"><div><div class="rowtop"><label for="defl">Max wychylenie <span class="unit">°</span></label></div>
+      <input type="range" id="defl" min="5" max="25" value="15" step="1"></div><input type="number" id="defln" value="15"></div>
+    <div class="param"><div><div class="rowtop"><label for="pivot">Oś obrotu lotki <span class="unit">% cięciwy</span></label></div>
+      <input type="range" id="pivot" min="15" max="45" value="25" step="1"></div><input type="number" id="pivotn" value="25"></div>
+  </div>
+  <div class="group"><h2>Masy <span class="unit">g</span></h2>
+    <div class="param"><div><div class="rowtop"><label for="mBat">Bateria 2S (zmierz.: 15 g)</label></div>
+      <input type="range" id="mBat" min="10" max="40" value="15" step="1"></div><input type="number" id="mBatn" value="15"></div>
+    <div class="param"><div><div class="rowtop"><label for="mElec">Płytka + kamera + przetwornice</label></div>
+      <input type="range" id="mElec" min="15" max="60" value="22" step="1"></div><input type="number" id="mElecn" value="22"></div>
+    <div class="param"><div><div class="rowtop"><label for="mPil">Poduszka (typ 30×20 cm: 25–50 g)</label></div>
+      <input type="range" id="mPil" min="20" max="250" value="45" step="5"></div><input type="number" id="mPiln" value="45"></div>
+    <div class="param"><div><div class="rowtop"><label for="xPil">Pozycja poduszki <span class="unit">% długości</span></label></div>
+      <input type="range" id="xPil" min="30" max="75" value="45" step="1"></div><input type="number" id="xPiln" value="45"></div>
+    <div class="param selrow"><div><label for="walls">Ścianka druku PLA (obwody × 0,4 mm)</label>
+      <select id="walls"><option value="2">2 obwody — 0,8 mm (lekko)</option>
+      <option value="3" selected>3 obwody — 1,2 mm (zalecane)</option>
+      <option value="4">4 obwody — 1,6 mm (strefa uderzenia)</option></select></div></div>
+    <div class="param"><div><div class="rowtop"><label for="mExtra">Wzmocnienia, kleje, wkręty</label></div>
+      <input type="range" id="mExtra" min="10" max="60" value="25" step="1"></div><input type="number" id="mExtran" value="25"></div>
+    <div class="param"><div><div class="rowtop"><label for="mAnt">Antena / ogon</label></div>
+      <input type="range" id="mAnt" min="0" max="30" value="8" step="1"></div><input type="number" id="mAntn" value="8"></div>
+    <div class="note" id="frameNote">Serwa 4 × 3,6 g doliczane automatycznie. Masa szkieletu liczona z geometrii i ścianek.</div>
+  </div>
+  <div class="group"><h2>Profil lotu i kamera</h2>
+    <div class="param"><div><div class="rowtop"><label for="H0">Wysokość zrzutu <span class="unit">m</span></label></div>
+      <input type="range" id="H0" min="20" max="120" value="80" step="5"></div><input type="number" id="H0n" value="80"></div>
+    <div class="param selrow"><div><label for="cam">Kamera / optyka</label>
+      <select id="cam">
+        <option value="qvga">OV2640 66°, pełna klatka QVGA</option>
+        <option value="vga" selected>OV2640 66° + zoom cyfrowy VGA</option>
+        <option value="tele">moduł 30° + zoom cyfrowy</option>
+        <option value="custom">własne progi (wpisz niżej)</option>
+      </select></div></div>
+    <div class="param"><div><div class="rowtop"><label for="Rblob">Wykrycie plamy (cokolwiek) <span class="unit">m</span></label></div>
+      <input type="range" id="Rblob" min="10" max="120" value="60" step="1"></div><input type="number" id="Rblobn" value="60"></div>
+    <div class="param"><div><div class="rowtop"><label for="Rper">Potwierdzenie człowieka <span class="unit">m</span></label></div>
+      <input type="range" id="Rper" min="5" max="80" value="33" step="1"></div><input type="number" id="Rpern" value="33"></div>
+    <div class="param"><div><div class="rowtop"><label for="errD">Błąd zrzutu + dryf celu <span class="unit">m</span></label></div>
+      <input type="range" id="errD" min="1" max="12" value="4" step="0.5"></div><input type="number" id="errDn" value="4" step="0.5"></div>
+  </div>
+</aside>
+
+<section class="right">
+  <div class="panel card">
+    <h3>Widok 3D <span class="hint">przeciągnij, aby obracać</span></h3>
+    <canvas id="c3d" height="360" aria-label="Trójwymiarowy widok kapsuły z lotkami"></canvas>
+    <div class="legendrow" id="legend3d"></div>
+  </div>
+  <div class="panel card">
+    <h3>Profil lotu — fazy naprowadzania</h3>
+    <div class="phases" id="phases"></div>
+    <div class="note">Przejścia między fazami są płynne: w kodzie sterownika zgrubne prowadzenie na plamę
+    wygasza się w miarę wzrostu pewności detekcji człowieka (mieszanie celów), a progi przesuwają się z optyką.</div>
+  </div>
+  <div class="panel card">
+    <h3>Rysunek techniczny — wymiary <span class="unit">mm</span></h3>
+    <svg id="draw2d" width="100%" viewBox="0 0 680 330" role="img" aria-label="Zwymiarowany rysunek boczny kapsuły ze środkiem ciężkości i parcia"></svg>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <div class="panel card" style="position:relative">
+    <h3>Promień korekty vs wysokość przejęcia celu</h3>
+    <svg id="chart" width="100%" viewBox="0 0 680 260" role="img" aria-label="Wykres promienia możliwej korekty bocznej w funkcji wysokości przejęcia celu"></svg>
+    <div id="tip"></div>
+  </div>
+  <div class="panel card"><h3>Kontrole projektowe</h3><div class="checks" id="checks"></div></div>
+  <div class="panel card"><h3>Optymalizator generatywny</h3>
+    <div class="param" style="max-width:300px"><div><div class="rowtop"><label for="optMass">Limit masy całkowitej <span class="unit">g</span></label></div>
+      <input type="range" id="optMass" min="200" max="500" value="400" step="10"></div><input type="number" id="optMassn" value="400"></div>
+    <div class="note">Szuka w rozsądnych zakresach (średnica 55–85, długość 200–320, lotki, pozycje, wychylenie) konfiguracji
+    maksymalizującej promień korekty przy twardych warunkach: stabilność 0,5–2,2 cal, serwo ≤ 65%, ≥ 10 klatek fazy
+    terminalnej, masa ≤ limit. Twoje masy komponentów, kamera i błąd zrzutu — bez zmian.</div>
+    <div class="btnrow"><button class="primary" id="btnOpt">Przeszukaj 10 000 konfiguracji</button>
+      <span class="note" id="optMsg" style="margin:0;align-self:center"></span></div>
+    <div id="optOut"></div>
+  </div>
+  <div class="panel card"><h3>Eksport do projektowania 3D</h3>
+    <table class="dims" id="dimTable"></table>
+    <div class="btnrow">
+      <button class="primary" id="btnScad">Pobierz model OpenSCAD (.scad)</button>
+      <button id="btnJson">Kopiuj wymiary (JSON)</button>
+      <button id="btnBrief">Kopiuj brief dla AI (Markdown)</button>
+      <span class="note" id="copyMsg" style="margin:0;align-self:center"></span>
+    </div>
+    <div class="note">Model: metoda Barrowmana (stateczność), płyta cienka (siły na lotkach), spadek pionowy
+    z prędkością graniczną. Uproszczenia: brak oscylacji, sterowanie jedną parą lotek, atmosfera 1,225 kg/m³.
+    Wymiary komponentów — do potwierdzenia pomiarami.</div>
+  </div>
+</section>
+</main>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const G=9.81, RHO=1.225, SERVO_NM=0.0245, FPS=15, MSERVO=14.4, BLIND=3;
+const CAMS={qvga:{blob:31,per:17},vga:{blob:60,per:33},tele:{blob:100,per:60}};
+const P={noseType:"ogive",cam:"vga"};
+const defs=[["D",70],["L",260],["Lnose",50],["Cd",0.8],["cr",60],["ct",30],["s",55],["sweep",15],
+  ["xf",190],["defl",15],["pivot",25],["mBat",15],["mElec",22],["mPil",45],["xPil",45],
+  ["mExtra",25],["mAnt",8],["H0",80],["Rblob",60],["Rper",33],["errD",4]];
+defs.forEach(([k,v])=>{P[k]=v;
+  const r=$(k),n=$(k+"n");
+  r.addEventListener("input",()=>{P[k]=parseFloat(r.value);n.value=r.value;
+    if(k==="Rblob"||k==="Rper"){P.cam="custom";$("cam").value="custom";}update();});
+  n.addEventListener("input",()=>{const x=parseFloat(n.value);if(!isNaN(x)){P[k]=x;r.value=x;
+    if(k==="Rblob"||k==="Rper"){P.cam="custom";$("cam").value="custom";}update();}});
+});
+$("noseType").addEventListener("change",e=>{P.noseType=e.target.value;update();});
+P.walls=3;
+$("walls").addEventListener("change",e=>{P.walls=parseInt(e.target.value);update();});
+$("cam").addEventListener("change",e=>{P.cam=e.target.value;
+  if(CAMS[P.cam]){P.Rblob=CAMS[P.cam].blob;P.Rper=CAMS[P.cam].per;
+    $("Rblob").value=P.Rblob;$("Rblobn").value=P.Rblob;$("Rper").value=P.Rper;$("Rpern").value=P.Rper;}
+  update();});
+
+const MASSCOLORS={Bateria:"#7A9CC4",Elektronika:"#63B0A0",Poduszka:"#D89A5B",
+  Szkielet:"#9AA6AD",Serwa:"#A48BC0",Antena:"#C48B9C"};
+
+function model(Q){
+  const D=Q.D/1000, Ln=Q.Lnose/1000;
+  const cr=Q.cr/1000, ct=Q.ct/1000, s=Q.s/1000, sw=Q.sweep/1000;
+  const A=Math.PI*D*D/4;
+  const wall=Q.walls*0.4;
+  const aShell=Math.PI*Q.D*(Q.L-Q.Lnose)+0.75*Math.PI*Q.D*Q.Lnose+Math.PI*Q.D*Q.D/4;
+  const mShell=aShell*wall*0.00124;
+  const mFins=4*(0.5*(Q.cr+Q.ct)*Q.s)*2.4*0.00124*0.9;
+  const mFrame=mShell+mFins+Q.mExtra;
+  const masses=[
+    {n:"Bateria",m:Q.mBat,x:0.12*Q.L},{n:"Elektronika",m:Q.mElec,x:0.25*Q.L},
+    {n:"Poduszka",m:Q.mPil,x:Q.xPil/100*Q.L},{n:"Szkielet",m:mFrame,x:0.5*Q.L},
+    {n:"Serwa",m:MSERVO,x:Q.xf+Q.cr/2},{n:"Antena",m:Q.mAnt,x:0.97*Q.L}];
+  const mTot=masses.reduce((a,b)=>a+b.m,0);
+  const xcg=masses.reduce((a,b)=>a+b.m*b.x,0)/mTot;
+  const m=mTot/1000;
+  const noseK={ogive:0.466,cone:0.666,flat:0.45}[Q.noseType];
+  const xcpNose=noseK*Q.Lnose;
+  const R=D/2, xm=sw+ct/2-cr/2, lmid=Math.sqrt(s*s+xm*xm);
+  const interf=1+R/(s+R);
+  const CNaF=interf*(16*Math.pow(s/D,2))/(1+Math.sqrt(1+Math.pow(2*lmid/(cr+ct),2)));
+  const xcpF=Q.xf+Q.sweep*(Q.cr+2*Q.ct)/(3*(Q.cr+Q.ct))+(Q.cr+Q.ct-Q.cr*Q.ct/(Q.cr+Q.ct))/6;
+  const xcp=(2*xcpNose+CNaF*xcpF)/(2+CNaF);
+  const margin=(xcp-xcg)/Q.D;
+  const v=Math.sqrt(2*m*G/(RHO*Q.Cd*A));
+  const q=0.5*RHO*v*v;
+  const dRad=Q.defl*Math.PI/180;
+  const kR=0.25*RHO*A*(CNaF/2*dRad)/m;
+  const reach=h=>Math.min(kR*h*h, h*Math.tan(25*Math.PI/180));
+  const E=0.5*m*v*v;
+  const MAC=(2/3)*(cr+ct-cr*ct/(cr+ct));
+  const F1=q*A*CNaF*dRad/4;
+  const arm=(Math.abs(0.25-Q.pivot/100)+0.05)*MAC;
+  const Mh=F1*arm, util=Mh/SERVO_NM;
+  const Rb=Math.min(Q.Rblob,Q.H0), Rp=Math.min(Q.Rper,Rb);
+  const ph=[
+    {n:"Balistyczna",c:"var(--faint)",h1:Q.H0,h2:Rb,d:"stabilizacja, lot po zrzucie, wizja szuka"},
+    {n:"Zgrubna — plama",c:"var(--warn)",h1:Rb,h2:Rp,d:"find_blobs: kurs na kolorową plamę"},
+    {n:"Terminalna — człowiek",c:"var(--accent)",h1:Rp,h2:BLIND,d:"YOLO person: PID na środek celu"},
+    {n:"Ślepa",c:"var(--bad)",h1:Math.min(BLIND,Rp),h2:0,d:"cel poza kadrem, kurs zamrożony"}];
+  ph.forEach(p=>{p.t=(p.h1-p.h2)/v;p.fr=p.t*FPS;p.dr=Math.max(0,reach(p.h1)-reach(p.h2));});
+  const rAvail=reach(Rb);
+  return {masses,mTot,xcg,xcp,CNaF,xcpF,xcpNose,margin,v,q,reach,kR,E,Mh,util,MAC,
+    mShell,mFins,mFrame,Rb,Rp,ph,rAvail,tTot:Q.H0/v,framesGuided:(Rb-0)/v*FPS};
+}
+function compute(){
+  const xfMax=P.L-P.cr-5; if(P.xf>xfMax){P.xf=xfMax;$("xf").value=xfMax;$("xfn").value=xfMax;}
+  $("xf").max=xfMax;
+  if(P.Rper>P.Rblob){P.Rper=P.Rblob;$("Rper").value=P.Rper;$("Rpern").value=P.Rper;}
+  return model(P);
+}
+function fmt(x,d=1){return x.toLocaleString("pl-PL",{minimumFractionDigits:d,maximumFractionDigits:d});}
+
+/* ---------- 3D view ---------- */
+const cv=$("c3d");let rotY=-0.6,rotX=0.35,dragging=false,lx=0,ly=0,userTouched=false;
+cv.addEventListener("pointerdown",e=>{dragging=true;userTouched=true;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId);});
+cv.addEventListener("pointermove",e=>{if(!dragging)return;
+  rotY+=(e.clientX-lx)*0.008;rotX+=(e.clientY-ly)*0.008;
+  rotX=Math.max(-1.4,Math.min(1.4,rotX));lx=e.clientX;ly=e.clientY;draw3d(lastR);});
+cv.addEventListener("pointerup",()=>dragging=false);
+
+function profileR(x){
+  const R=P.D/2, Ln=P.Lnose;
+  if(x<=0)return 0;
+  if(x>=Ln)return R;
+  const u=(Ln-x)/Ln;
+  if(P.noseType==="cone")return R*(1-u);
+  if(P.noseType==="flat")return R*Math.pow(1-Math.pow(u,3.2),1/3.2);
+  const Ro=(R*R+Ln*Ln)/(2*R);
+  return Math.sqrt(Ro*Ro-(Ln-x)*(Ln-x))-(Ro-R);
+}
+function draw3d(r){
+  if(!r)return;
+  const dpr=window.devicePixelRatio||1;
+  const wCss=cv.clientWidth||640,hCss=360;
+  cv.width=wCss*dpr;cv.height=hCss*dpr;
+  const ctx=cv.getContext("2d");ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,wCss,hCss);
+  const cs=getComputedStyle(document.documentElement);
+  const HULL=cs.getPropertyValue("--hull").trim(), HULL2=cs.getPropertyValue("--hull2").trim();
+  const ACC=cs.getPropertyValue("--accent").trim(), INK=cs.getPropertyValue("--muted").trim();
+  const L=P.L, mid=L/2;
+  const cy=Math.cos(rotY),sy=Math.sin(rotY),cx=Math.cos(rotX),sx=Math.sin(rotX);
+  const scale=Math.min(wCss/ (L*1.45), hCss/((P.D+2*P.s)*2.4));
+  const proj=(x,y,z)=>{
+    const X=x-mid, Y=y, Z=z;
+    let X1=X*cy+Z*sy, Z1=-X*sy+Z*cy;
+    let Y1=Y*cx-Z1*sx, Z2=Y*sx+Z1*cx;
+    const p=900/(900+Z2);
+    return [wCss/2+X1*scale*p, hCss/2+Y1*scale*p, Z2];
+  };
+  const faces=[];
+  const NA=20;
+  const xs=[];
+  for(let i=0;i<=8;i++)xs.push(P.Lnose*i/8);
+  xs.push(P.Lnose+ (L-P.Lnose)*0.35, P.Lnose+(L-P.Lnose)*0.7, L);
+  for(let i=0;i<xs.length-1;i++){
+    const x1=xs[i],x2=xs[i+1],r1=profileR(x1),r2=profileR(x2);
+    for(let j=0;j<NA;j++){
+      const a1=j/NA*2*Math.PI, a2=(j+1)/NA*2*Math.PI;
+      const pts=[[x1,Math.cos(a1)*r1,Math.sin(a1)*r1],[x2,Math.cos(a1)*r2,Math.sin(a1)*r2],
+                 [x2,Math.cos(a2)*r2,Math.sin(a2)*r2],[x1,Math.cos(a2)*r1,Math.sin(a2)*r1]];
+      faces.push({pts,base:HULL,kind:"hull"});
+    }
+  }
+  faces.push({pts:[[L,0,0],[L,P.D/2,0],[L,0,P.D/2],[L,-P.D/2,0]],base:HULL2,kind:"cap",
+    ptsOverride:Array.from({length:NA},(_,j)=>{const a=j/NA*2*Math.PI;return [L,Math.cos(a)*P.D/2,Math.sin(a)*P.D/2];})});
+  r.masses.forEach(b=>{
+    const hw=Math.max(3,Math.min(16,b.m*0.09));
+    const rr=P.D/2+1.5;
+    const x1=Math.max(2,b.x-hw), x2=Math.min(L-1,b.x+hw);
+    for(let j=0;j<NA;j++){
+      const a1=j/NA*2*Math.PI,a2=(j+1)/NA*2*Math.PI;
+      faces.push({pts:[[x1,Math.cos(a1)*rr,Math.sin(a1)*rr],[x2,Math.cos(a1)*rr,Math.sin(a1)*rr],
+        [x2,Math.cos(a2)*rr,Math.sin(a2)*rr],[x1,Math.cos(a2)*rr,Math.sin(a2)*rr]],
+        base:MASSCOLORS[b.n],kind:"band"});
+    }
+  });
+  const R0=P.D/2;
+  for(let f=0;f<4;f++){
+    const ang=f*Math.PI/2+Math.PI/4;
+    const uy=Math.cos(ang), uz=Math.sin(ang);
+    const rt=R0+P.s;
+    faces.push({pts:[[P.xf,uy*R0,uz*R0],[P.xf+P.sweep,uy*rt,uz*rt],
+      [P.xf+P.sweep+P.ct,uy*rt,uz*rt],[P.xf+P.cr,uy*R0,uz*R0]],
+      base:HULL2,kind:"fin"});
+  }
+  const light=[0.5,-0.7,0.5];
+  const shade=(hex,k)=>{
+    const n=parseInt(hex.slice(1),16);
+    const rr=Math.min(255,((n>>16)&255)*k),gg=Math.min(255,((n>>8)&255)*k),bb=Math.min(255,(n&255)*k);
+    return `rgb(${rr|0},${gg|0},${bb|0})`;
+  };
+  faces.forEach(f=>{
+    const src=f.ptsOverride||f.pts;
+    f.p=src.map(p=>proj(p[0],p[1],p[2]));
+    f.z=f.p.reduce((a,b)=>a+b[2],0)/f.p.length;
+    const [p0,p1,p2]=f.pts;
+    const ux=p1[0]-p0[0],uy2=p1[1]-p0[1],uz2=p1[2]-p0[2];
+    const vx=p2[0]-p0[0],vy=p2[1]-p0[1],vz=p2[2]-p0[2];
+    let nx=uy2*vz-uz2*vy, ny=uz2*vx-ux*vz, nz=ux*vy-uy2*vx;
+    const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
+    const lam=Math.abs(nx*light[0]+ny*light[1]+nz*light[2]);
+    f.fill=f.base.startsWith("#")?shade(f.base,0.62+0.55*lam):f.base;
+  });
+  faces.sort((a,b)=>b.z-a.z);
+  faces.forEach(f=>{
+    ctx.beginPath();
+    f.p.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+    ctx.closePath();ctx.fillStyle=f.fill;
+    ctx.globalAlpha=f.kind==="band"?0.95:1;
+    ctx.fill();ctx.globalAlpha=1;
+    if(f.kind==="fin"){ctx.strokeStyle=INK;ctx.lineWidth=0.6;ctx.stroke();}
+  });
+  const ax1=proj(-18,0,0), ax2=proj(L+18,0,0);
+  ctx.setLineDash([4,4]);ctx.strokeStyle=INK;ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(ax1[0],ax1[1]);ctx.lineTo(ax2[0],ax2[1]);ctx.stroke();ctx.setLineDash([]);
+  const pg=proj(r.xcg,0,0), pp=proj(r.xcp,0,0);
+  ctx.fillStyle=ACC;ctx.beginPath();ctx.arc(pg[0],pg[1],7,0,7);ctx.fill();
+  ctx.strokeStyle=ACC;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(pp[0],pp[1],7,0,7);ctx.stroke();
+  ctx.font="600 12px ui-monospace,Menlo,monospace";ctx.fillStyle=ACC;
+  ctx.fillText("CG",pg[0]-8,pg[1]-12);
+  ctx.fillText("CP",pp[0]-8,pp[1]+22);
+}
+
+/* ---------- 2D dimensioned drawing ---------- */
+function drawDim(r){
+  const svg=$("draw2d");
+  const W=680, Hc=330;
+  const availW=560, top=60;
+  const scale=Math.min(availW/P.L, 95/(P.D/2+P.s));
+  const X0=(W-P.L*scale)/2+10, Y=175;
+  const rad=P.D/2*scale, fh=P.s*scale;
+  const px=mm=>X0+mm*scale;
+  let noseP;
+  const nEnd=px(P.Lnose);
+  if(P.noseType==="cone") noseP=`M${px(0)} ${Y} L${nEnd} ${Y-rad} L${nEnd} ${Y+rad} Z`;
+  else if(P.noseType==="flat") noseP=`M${nEnd} ${Y-rad} L${px(6)} ${Y-rad} Q${px(0)} ${Y-rad} ${px(0)} ${Y-rad*0.5} L${px(0)} ${Y+rad*0.5} Q${px(0)} ${Y+rad} ${px(6)} ${Y+rad} L${nEnd} ${Y+rad} Z`;
+  else noseP=`M${nEnd} ${Y-rad} Q${px(0)} ${Y-rad*0.72} ${px(0)} ${Y} Q${px(0)} ${Y+rad*0.72} ${nEnd} ${Y+rad} Z`;
+  const fx=px(P.xf), fxe=px(P.xf+P.cr), ftx=px(P.xf+P.sweep), ftxe=px(P.xf+P.sweep+P.ct);
+  let g=`<path d="${noseP}" fill="var(--chip)" stroke="var(--hull2)" stroke-width="1.2"/>`;
+  g+=`<rect x="${nEnd}" y="${Y-rad}" width="${px(P.L)-nEnd}" height="${rad*2}" fill="var(--chip)" stroke="var(--hull2)" stroke-width="1.2"/>`;
+  g+=`<polygon points="${fx},${Y-rad} ${ftx},${Y-rad-fh} ${ftxe},${Y-rad-fh} ${fxe},${Y-rad}" fill="var(--surface)" stroke="var(--hull2)" stroke-width="1.2"/>`;
+  g+=`<polygon points="${fx},${Y+rad} ${ftx},${Y+rad+fh} ${ftxe},${Y+rad+fh} ${fxe},${Y+rad}" fill="var(--surface)" stroke="var(--hull2)" stroke-width="1.2"/>`;
+  r.masses.forEach(b=>{
+    g+=`<polygon points="${px(b.x)-5},${Y+rad+6} ${px(b.x)+5},${Y+rad+6} ${px(b.x)},${Y+rad-2}" fill="${MASSCOLORS[b.n]}"/>`;
+  });
+  const dim=(x1,x2,y,lab)=>{
+    return `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="var(--faint)" stroke-width="1"/>
+    <line x1="${x1}" y1="${y-4}" x2="${x1}" y2="${y+4}" stroke="var(--faint)" stroke-width="1"/>
+    <line x1="${x2}" y1="${y-4}" x2="${x2}" y2="${y+4}" stroke="var(--faint)" stroke-width="1"/>
+    <text x="${(x1+x2)/2}" y="${y-5}" text-anchor="middle" font-size="11.5" fill="var(--muted)">${lab}</text>`;
+  };
+  g+=dim(px(0),px(P.Lnose),40,"dziób "+P.Lnose);
+  g+=dim(px(0),px(P.L),22,"L = "+P.L);
+  g+=dim(px(0),px(P.xf),Y+rad+fh+34,"lotki @ "+P.xf);
+  g+=dim(px(P.xf),px(P.xf+P.cr),Y+rad+fh+54,"cięciwa "+P.cr);
+  const sx1=ftxe+16;
+  g+=`<line x1="${sx1}" y1="${Y-rad}" x2="${sx1}" y2="${Y-rad-fh}" stroke="var(--faint)" stroke-width="1"/>
+  <line x1="${sx1-4}" y1="${Y-rad}" x2="${sx1+4}" y2="${Y-rad}" stroke="var(--faint)" stroke-width="1"/>
+  <line x1="${sx1-4}" y1="${Y-rad-fh}" x2="${sx1+4}" y2="${Y-rad-fh}" stroke="var(--faint)" stroke-width="1"/>
+  <text x="${sx1+8}" y="${Y-rad-fh/2+4}" font-size="11.5" fill="var(--muted)">s ${P.s}</text>`;
+  const dx1=px(P.L)+18;
+  g+=`<line x1="${dx1}" y1="${Y-rad}" x2="${dx1}" y2="${Y+rad}" stroke="var(--faint)" stroke-width="1"/>
+  <line x1="${dx1-4}" y1="${Y-rad}" x2="${dx1+4}" y2="${Y-rad}" stroke="var(--faint)" stroke-width="1"/>
+  <line x1="${dx1-4}" y1="${Y+rad}" x2="${dx1+4}" y2="${Y+rad}" stroke="var(--faint)" stroke-width="1"/>
+  <text x="${dx1+7}" y="${Y+4}" font-size="11.5" fill="var(--muted)">Ø ${P.D}</text>`;
+  const cgx=px(r.xcg), cpx=px(r.xcp);
+  g+=`<circle cx="${cgx}" cy="${Y}" r="6.5" fill="var(--accent)"/>`;
+  g+=`<text x="${cgx}" y="${Y-rad-8}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--accent-ink)">CG ${fmt(r.xcg,0)}</text>`;
+  g+=`<circle cx="${cpx}" cy="${Y}" r="6.5" fill="none" stroke="var(--accent)" stroke-width="2.4"/>`;
+  g+=`<text x="${cpx}" y="${Y-rad-8}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--accent-ink)">CP ${fmt(r.xcp,0)}</text>`;
+  g+=`<text x="${(cgx+cpx)/2}" y="${Y+rad+fh+76}" text-anchor="middle" font-size="12" fill="var(--muted)">zapas stabilności: ${fmt(r.margin,2)} kalibru</text>`;
+  svg.innerHTML=g;
+}
+
+/* ---------- phases ---------- */
+function drawPhases(r){
+  $("phases").innerHTML=r.ph.filter(p=>p.h1>p.h2).map(p=>`
+  <div class="phase"><div class="bar" style="background:${p.c}"></div>
+    <div class="body"><div class="t">${p.n} <span class="unit">${fmt(p.h1,0)} → ${fmt(p.h2,0)} m</span></div>
+    <div class="d">${p.d}</div></div>
+    <div class="nums"><b>${fmt(p.t,2)} s</b> · ${Math.round(p.fr)} klatek<br>korekta ≤ <b>${fmt(p.dr,1)} m</b></div>
+  </div>`).join("");
+}
+
+/* ---------- tiles ---------- */
+function drawTiles(r){
+  const tiles=[
+    {k:"Prędkość opadania",v:fmt(r.v,1)+" m/s",d:"graniczna, przy Cd "+fmt(P.Cd,2)},
+    {k:"Zapas stabilności",v:fmt(r.margin,2)+" cal",d:"cel: 1–2 kalibry",
+      cls:r.margin<0.5?"bad":(r.margin<1||r.margin>2.5?"warn":"ok")},
+    {k:"Korekta dostępna",v:fmt(r.rAvail,1)+" m",d:"od przejęcia plamy ("+fmt(r.Rb,0)+" m)",accent:1},
+    {k:"Czas lotu z "+P.H0+" m",v:fmt(r.tTot,2)+" s",d:Math.round(r.framesGuided)+" klatek z naprowadzaniem"},
+    {k:"Moment na serwie",v:fmt(r.util*100,0)+" %",d:fmt(r.Mh*1000,1)+" mN·m z "+fmt(SERVO_NM*1000,1),
+      cls:r.util>1?"bad":(r.util>0.6?"warn":"ok")},
+    {k:"Energia uderzenia",v:fmt(r.E,0)+" J",d:"celuj obok rozbitka, nigdy w niego",cls:r.E>80?"warn":"ok"}];
+  $("tiles").innerHTML=tiles.map(t=>`<div class="tile"><div class="k">${t.k}</div>
+    <div class="v ${t.accent?"accent":""}" ${t.cls?`style="color:var(--${t.cls})"`:""}>${t.v}</div>
+    <div class="d">${t.d}</div></div>`).join("");
+  $("bMass").textContent=fmt(r.mTot,0)+" g";
+  $("bMargin").textContent=fmt(r.margin,2)+" cal";
+  $("bVel").textContent=fmt(r.v,0)+" m/s";
+  $("legend3d").innerHTML=r.masses.map(b=>`<span><i class="sw" style="background:${MASSCOLORS[b.n]}"></i>${b.n} ${fmt(b.m,0)} g</span>`).join("");
+  $("frameNote").textContent="Serwa 4 × 3,6 g doliczane automatycznie. Szkielet liczony z geometrii: skorupa "
+    +fmt(r.mShell,0)+" g + lotki "+fmt(r.mFins,0)+" g + wzmocnienia "+fmt(P.mExtra,0)+" g = "+fmt(r.mFrame,0)+" g (PLA 1,24 g/cm³).";
+}
+
+/* ---------- chart ---------- */
+let chartGeom=null;
+function drawChart(r){
+  const W=680,Hc=260,mL=52,mR=20,mT=18,mB=40;
+  const iw=W-mL-mR, ih=Hc-mT-mB;
+  const hMax=Math.max(60,P.H0);
+  const pts=[];let rMax=0;
+  for(let h=0;h<=hMax;h+=1){const rr=r.reach(h);pts.push([h,rr]);if(rr>rMax)rMax=rr;}
+  rMax=Math.max(2,Math.ceil(rMax/2)*2);
+  const X=h=>mL+h/hMax*iw, Yv=v=>mT+ih-(v/rMax)*ih;
+  let g="";
+  const step=rMax<=8?2:(rMax<=16?4:(rMax<=30?5:10));
+  for(let v=0;v<=rMax;v+=step){
+    g+=`<line x1="${mL}" y1="${Yv(v)}" x2="${W-mR}" y2="${Yv(v)}" stroke="var(--line)" stroke-width="${v===0?1.2:0.6}"/>`;
+    g+=`<text x="${mL-8}" y="${Yv(v)+4}" text-anchor="end" font-size="11.5" fill="var(--faint)">${v}</text>`;
+  }
+  for(let h=0;h<=hMax;h+=hMax>80?20:10){
+    g+=`<text x="${X(h)}" y="${Hc-mB+18}" text-anchor="middle" font-size="11.5" fill="var(--faint)">${h}</text>`;
+  }
+  g+=`<text x="${mL-36}" y="${mT+8}" font-size="11.5" fill="var(--muted)">m</text>`;
+  g+=`<text x="${W-mR}" y="${Hc-8}" text-anchor="end" font-size="11.5" fill="var(--muted)">wysokość przejęcia celu (m)</text>`;
+  [[r.Rp,"człowiek "+fmt(r.Rp,0)+" m"],[r.Rb,"plama "+fmt(r.Rb,0)+" m"]].forEach(([h,lab],i)=>{
+    if(h>hMax)return;
+    g+=`<line x1="${X(h)}" y1="${mT}" x2="${X(h)}" y2="${mT+ih}" stroke="var(--faint)" stroke-width="1" stroke-dasharray="5 4"/>`;
+    g+=`<text x="${X(h)+5}" y="${mT+14+i*15}" font-size="11.5" fill="var(--muted)">${lab}</text>`;
+  });
+  const path=pts.map((p,i)=>(i?"L":"M")+(X(p[0]).toFixed(1))+" "+(Yv(p[1]).toFixed(1))).join(" ");
+  g+=`<path d="${path} L ${X(hMax).toFixed(1)} ${Yv(0).toFixed(1)} L ${X(0).toFixed(1)} ${Yv(0).toFixed(1)} Z" fill="var(--accent)" opacity="0.09"/>`;
+  g+=`<path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
+  g+=`<circle cx="${X(r.Rb)}" cy="${Yv(r.reach(r.Rb))}" r="5.5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>`;
+  g+=`<line id="crossh" x1="0" y1="${mT}" x2="0" y2="${mT+ih}" stroke="var(--muted)" stroke-width="0.8" style="display:none"/>`;
+  $("chart").innerHTML=g;
+  chartGeom={mL,mT,ih,iw,hMax,X,reach:r.reach,v:r.v};
+}
+const chartEl=$("chart"), tip=$("tip");
+chartEl.addEventListener("mousemove",e=>{
+  if(!chartGeom)return;
+  const rct=chartEl.getBoundingClientRect();
+  const sxr=680/rct.width;
+  const pxx=(e.clientX-rct.left)*sxr;
+  const h=Math.max(0,Math.min(chartGeom.hMax,(pxx-chartGeom.mL)/chartGeom.iw*chartGeom.hMax));
+  const rr=chartGeom.reach(h), t=h/chartGeom.v;
+  const cross=document.getElementById("crossh");
+  cross.style.display="block";cross.setAttribute("x1",chartGeom.X(h));cross.setAttribute("x2",chartGeom.X(h));
+  tip.style.display="block";
+  tip.style.left=Math.min(e.clientX-rct.left+14,rct.width-175)+"px";
+  tip.style.top=(e.clientY-rct.top-10)+"px";
+  tip.innerHTML=`h = ${fmt(h,0)} m<br>korekta ≤ ${fmt(rr,1)} m<br>czas ${fmt(t,2)} s · ${Math.round(t*FPS)} klatek`;
+});
+chartEl.addEventListener("mouseleave",()=>{tip.style.display="none";
+  const c=document.getElementById("crossh");if(c)c.style.display="none";});
+
+/* ---------- checks ---------- */
+function drawChecks(r){
+  const rows=[];const add=(st,txt,why)=>rows.push({st,txt,why});
+  const LD=P.L/P.D;
+  if(r.margin<0.3)add("bad","Kapsuła niestabilna — poleci koziołkując","Przesuń poduszkę/baterię do przodu, powiększ lotki albo cofnij je.");
+  else if(r.margin<0.5)add("warn","Stabilność na granicy ("+fmt(r.margin,2)+" cal)","Dla krępego kadłuba (L/D "+fmt(LD,1)+") ~0,5 cal zwykle wystarcza — jesteś tuż pod progiem.");
+  else if(r.margin>2.5)add("warn","Przestabilizowana ("+fmt(r.margin,2)+" cal)","Sztywno trzyma pion, słabo słucha lotek — zmniejsz lotki lub przesuń masę do tyłu.");
+  else add("ok","Stabilność wystarczająca: "+fmt(r.margin,2)+" kalibru","Dla krępych kadłubów (L/D "+fmt(LD,1)+") już ~0,5 cal daje stabilny lot (dane Galejs/Apogee #470).");
+  if(r.util>1)add("bad","Serwo przeciążone ("+fmt(r.util*100,0)+"% momentu)","Oś obrotu bliżej 25% cięciwy, mniejsza lotka albo wychylenie.");
+  else if(r.util>0.6)add("warn","Serwo mocno obciążone ("+fmt(r.util*100,0)+"%)","Zadziała, ale bez zapasu na porywy.");
+  else add("ok","Moment w zasięgu serwa ES9251II ("+fmt(r.util*100,0)+"%)","Jest zapas na porywy.");
+  if(r.mTot>500)add("bad","Masa "+fmt(r.mTot,0)+" g przekracza udźwig zrzutni (~500 g)","Odchudź szkielet lub poduszkę.");
+  else if(r.mTot>450)add("warn","Masa "+fmt(r.mTot,0)+" g na granicy zaleceń zrzutni (450 g)","Air 3 uniesie, ale bez zapasu.");
+  else add("ok","Masa "+fmt(r.mTot,0)+" g w limicie zrzutni DJI Air 3","Zalecane ≤ 450 g — jest zapas.");
+  if(r.rAvail<P.errD)add("bad","Korekta "+fmt(r.rAvail,1)+" m < błąd zrzutu "+fmt(P.errD,1)+" m","Podnieś próg wykrycia plamy (lepsza optyka), powiększ lotki albo zrzucaj celniej.");
+  else if(r.rAvail<P.errD*1.5)add("warn","Korekta "+fmt(r.rAvail,1)+" m ledwo pokrywa błąd zrzutu","Zapas < 50% — rozważ lepszą optykę lub większe lotki.");
+  else add("ok","Korekta "+fmt(r.rAvail,1)+" m pokrywa błąd zrzutu "+fmt(P.errD,1)+" m","Zapas ≥ 50% — bezpiecznie.");
+  const frTerm=r.ph[2].fr;
+  if(frTerm<10)add("warn","Faza terminalna ma tylko "+Math.round(frTerm)+" klatek","Podnieś próg wykrycia człowieka (zoom/wąska optyka) albo zwolnij opadanie.");
+  else add("ok","Faza terminalna: "+Math.round(frTerm)+" klatek wizji","Wystarczy na płynny PID do celu.");
+  $("checks").innerHTML=rows.map(x=>`<div class="check"><span class="dot" style="background:var(--${x.st})"></span>
+    <div><div>${x.txt}</div><div class="why">${x.why}</div></div></div>`).join("");
+}
+
+/* ---------- export ---------- */
+function exportData(r){
+  return {
+    jednostki:"mm / g / stopnie / m / m_s",
+    kadlub:{srednica:P.D,dlugosc_calkowita:P.L,ksztalt_dziobu:P.noseType,dlugosc_dziobu:P.Lnose,Cd:P.Cd},
+    lotki:{sztuk:4,uklad:"X (45 stopni od pionu)",cieciwa_nasada:P.cr,cieciwa_koniec:P.ct,
+      rozpietosc:P.s,skos_krawedzi_natarcia:P.sweep,pozycja_od_dziobu:P.xf,
+      max_wychylenie_st:P.defl,os_obrotu_proc_cieciwy:P.pivot,
+      MAC_mm:+(r.MAC*1000).toFixed(1),powierzchnia_1_lotki_mm2:+(0.5*(P.cr+P.ct)*P.s).toFixed(0)},
+    masy_g:Object.fromEntries(r.masses.map(b=>[b.n,{masa:b.m,pozycja_od_dziobu_mm:+b.x.toFixed(1)}])),
+    masa_calkowita_g:+r.mTot.toFixed(1),
+    wyniki:{CG_od_dziobu_mm:+r.xcg.toFixed(1),CP_od_dziobu_mm:+r.xcp.toFixed(1),
+      zapas_stabilnosci_kalibry:+r.margin.toFixed(2),predkosc_opadania_m_s:+r.v.toFixed(1),
+      energia_uderzenia_J:+r.E.toFixed(0),moment_zawiasowy_mNm:+(r.Mh*1000).toFixed(2),
+      wykorzystanie_serwa_proc:+(r.util*100).toFixed(0),
+      korekta_dostepna_m:+r.rAvail.toFixed(1)},
+    profil_lotu:{wysokosc_zrzutu_m:P.H0,prog_plamy_m:r.Rb,prog_czlowieka_m:r.Rp,
+      blad_zrzutu_m:P.errD,fazy:r.ph.map(p=>({faza:p.n,od_m:+p.h1.toFixed(0),do_m:+p.h2.toFixed(0),
+      czas_s:+p.t.toFixed(2),klatki:Math.round(p.fr),korekta_m:+p.dr.toFixed(1)}))}
+  };
+}
+function drawDimTable(r){
+  const rows=[
+    ["Średnica kadłuba",P.D+" mm"],["Długość całkowita",P.L+" mm"],
+    ["Dziób ("+{ogive:"ogiwalny",cone:"stożek",flat:"tępy"}[P.noseType]+")",P.Lnose+" mm"],
+    ["Lotka: nasada / koniec / rozpiętość",P.cr+" / "+P.ct+" / "+P.s+" mm"],
+    ["Lotka: skos / pozycja / oś obrotu",P.sweep+" mm / "+P.xf+" mm / "+P.pivot+"%"],
+    ["Powierzchnia 1 lotki",fmt(0.5*(P.cr+P.ct)*P.s,0)+" mm²"],
+    ["Średnia cięciwa aerodynamiczna (MAC)",fmt(r.MAC*1000,1)+" mm"],
+    ["Środek ciężkości (CG) od dziobu",fmt(r.xcg,1)+" mm"],
+    ["Środek parcia (CP) od dziobu",fmt(r.xcp,1)+" mm"],
+    ["Masa całkowita",fmt(r.mTot,0)+" g"]];
+  $("dimTable").innerHTML="<tr><th>Wymiar</th><th>Wartość</th></tr>"+
+    rows.map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`).join("");
+}
+function genScad(r){
+  const prof=[];
+  for(let i=0;i<=24;i++){const x=P.Lnose*i/24;prof.push([+x.toFixed(2),+profileR(x).toFixed(2)]);}
+  const pts=prof.map(p=>`[${p[1]},${p[0]}]`).join(",");
+  return `// Kapsula ratunkowa — model parametryczny wygenerowany z symulatora
+// Jednostki: mm. Os Z = os kadluba (dziob w Z=0, ogon w Z=dlugosc).
+// Wygenerowano: wartosci z suwakow symulatora.
+
+srednica      = ${P.D};
+dlugosc       = ${P.L};
+dziob_dl      = ${P.Lnose};   // ksztalt: ${P.noseType}
+grubosc       = 2.0;          // grubosc scianki druku
+lotka_nasada  = ${P.cr};
+lotka_koniec  = ${P.ct};
+lotka_rozp    = ${P.s};
+lotka_skos    = ${P.sweep};
+lotka_poz     = ${P.xf};      // od dziobu
+lotka_grub    = 2.4;
+cg_cel        = ${r.xcg.toFixed(1)};  // tu ma wypasc srodek ciezkosci
+$fn = 96;
+
+// ---- profil dziobu (probkowany, [promien, z]) ----
+profil_dziobu = [[0,0],${pts},[${(P.D/2).toFixed(2)},${P.Lnose}]];
+
+module kadlub_pelny(){
+  rotate_extrude()
+    polygon(concat(profil_dziobu,[[${(P.D/2).toFixed(2)},dlugosc],[0,dlugosc]]));
+}
+module kadlub(){
+  difference(){
+    kadlub_pelny();
+    // komora wewnetrzna (uproszczona — dopasuj do komponentow)
+    translate([0,0,dziob_dl*0.4])
+      cylinder(h=dlugosc-dziob_dl*0.4-grubosc, r=srednica/2-grubosc);
+  }
+}
+module lotka(){
+  // trapez w plaszczyznie XZ, wyciagniety na grubosc
+  translate([srednica/2-0.6,-lotka_grub/2,lotka_poz])
+    rotate([-90,0,0])
+    linear_extrude(height=lotka_grub)
+      polygon([[0,0],[lotka_rozp,-lotka_skos],
+               [lotka_rozp,-(lotka_skos+lotka_koniec)],[0,-lotka_nasada]]);
+}
+module lotki(){
+  for(i=[0:3]) rotate([0,0,45+i*90]) lotka();
+}
+// Zweryfikowane wymiary komponentow (do gniazd — nastepna iteracja):
+//  - plytka Maix Bit:  53.3 x 25.4 x 13.0 mm (waga ~10-12 g, zwaz!)
+//  - bateria GNB 2S 300: 52.5 x 12 x 13.8 mm, 15 g
+//  - przetwornica MP1584: 22 x 17 x 4 mm, ~2.5 g szt.
+//  - serwo ES9251II: 18.02 x 7.91 x 16.8 mm, ~3.6-4 g szt.
+//  - glowica kamery OV2640: ~9-10 mm kw., tasma 75 mm (ZMIERZ suwmiarka)
+// TODO: gniazda serw przy lotkach, loza plytki/baterii w dziobie,
+//       komora poduszki wokol cg_cel, tunel przewodow, otwor kamery
+
+kadlub();
+lotki();
+`;
+}
+$("btnJson").addEventListener("click",()=>{
+  navigator.clipboard.writeText(JSON.stringify(exportData(lastR),null,2)).then(()=>{
+    $("copyMsg").textContent="Skopiowano ✓";setTimeout(()=>$("copyMsg").textContent="",2500);});
+});
+$("btnScad").addEventListener("click",()=>{
+  const blob=new Blob([genScad(lastR)],{type:"text/plain"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="kapsula.scad";a.click();URL.revokeObjectURL(a.href);
+});
+$("btnBrief").addEventListener("click",()=>{
+  navigator.clipboard.writeText(genBrief(lastR)).then(()=>{
+    $("copyMsg").textContent="Brief skopiowany ✓";setTimeout(()=>$("copyMsg").textContent="",2500);});
+});
+
+/* ---------- optimizer ---------- */
+let optLimit=400;
+$("optMass").addEventListener("input",e=>{optLimit=parseFloat(e.target.value);$("optMassn").value=e.target.value;});
+$("optMassn").addEventListener("input",e=>{const x=parseFloat(e.target.value);if(!isNaN(x)){optLimit=x;$("optMass").value=x;}});
+const OPT_BOUNDS={D:[55,85],L:[200,320],Lnose:[35,75],cr:[40,95],ct:[15,60],s:[30,75],
+  sweep:[0,30],defl:[10,20],pivot:[20,35],xPil:[35,70]};
+function randBetween(a,b){return a+Math.random()*(b-a);}
+function randomCfg(base){
+  const Q=Object.assign({},base);
+  for(const k in OPT_BOUNDS)Q[k]=randBetween(OPT_BOUNDS[k][0],OPT_BOUNDS[k][1]);
+  Q.xf=randBetween(0.55*Q.L,Q.L-Q.cr-5);
+  return Q;
+}
+function mutateCfg(src){
+  const Q=Object.assign({},src);
+  for(const k in OPT_BOUNDS){
+    const [a,b]=OPT_BOUNDS[k];
+    Q[k]=Math.max(a,Math.min(b,Q[k]+(Math.random()-0.5)*(b-a)*0.15));
+  }
+  Q.xf=Math.max(0.55*Q.L,Math.min(Q.L-Q.cr-5,Q.xf+(Math.random()-0.5)*20));
+  return Q;
+}
+function scoreCfg(Q){
+  const r=model(Q);
+  const frTerm=r.ph[2].fr;
+  if(r.margin<0.5||r.margin>2.2||r.util>0.65||r.mTot>optLimit||frTerm<10)return {score:-1,r};
+  const score=r.rAvail+0.4*Math.min(frTerm,40)/40-r.mTot/800-r.E/2500;
+  return {score,r};
+}
+$("btnOpt").addEventListener("click",()=>{
+  $("optMsg").textContent="Szukam…";
+  setTimeout(()=>{
+    const t0=performance.now();
+    let pool=[];
+    for(let i=0;i<7000;i++){
+      const Q=randomCfg(P);
+      const {score,r}=scoreCfg(Q);
+      if(score>0)pool.push({Q,score,r});
+    }
+    pool.sort((a,b)=>b.score-a.score);
+    pool=pool.slice(0,15);
+    for(const seed of pool.slice()){
+      for(let i=0;i<200;i++){
+        const Q=mutateCfg(seed.Q);
+        const {score,r}=scoreCfg(Q);
+        if(score>seed.score*0.999&&score>0)pool.push({Q,score,r});
+      }
+    }
+    pool.sort((a,b)=>b.score-a.score);
+    const top=pool.slice(0,3);
+    const ms=Math.round(performance.now()-t0);
+    if(!top.length){$("optMsg").textContent="Brak konfiguracji spełniającej warunki — poluzuj limit masy.";return;}
+    $("optMsg").textContent="Znaleziono w "+ms+" ms ("+pool.length+" ważnych).";
+    $("optOut").innerHTML="<table class='dims'><tr><th>#</th><th>Ø×L</th><th>lotki (nas./koń./rozp. @poz.)</th><th>korekta</th><th>masa</th><th>stab.</th><th>serwo</th><th></th></tr>"+
+      top.map((c,i)=>`<tr><td>${i+1}</td><td class="mono">${fmt(c.Q.D,0)}×${fmt(c.Q.L,0)}</td>
+      <td class="mono">${fmt(c.Q.cr,0)}/${fmt(c.Q.ct,0)}/${fmt(c.Q.s,0)} @${fmt(c.Q.xf,0)}</td>
+      <td class="mono">${fmt(c.r.rAvail,1)} m</td><td class="mono">${fmt(c.r.mTot,0)} g</td>
+      <td class="mono">${fmt(c.r.margin,2)}</td><td class="mono">${fmt(c.r.util*100,0)}%</td>
+      <td><button data-opt="${i}">Zastosuj</button></td></tr>`).join("")+"</table>";
+    $("optOut").querySelectorAll("button[data-opt]").forEach(btn=>{
+      btn.addEventListener("click",()=>{
+        const c=top[parseInt(btn.dataset.opt)];
+        ["D","L","Lnose","cr","ct","s","sweep","defl","pivot","xPil","xf"].forEach(k=>{
+          P[k]=Math.round(c.Q[k]);
+          if($(k)){$(k).value=P[k];$(k+"n").value=P[k];}
+        });
+        update();window.scrollTo({top:0,behavior:"smooth"});
+      });
+    });
+  },30);
+});
+
+/* ---------- AI brief ---------- */
+function genBrief(r){
+  const d=exportData(r);
+  return `# Brief projektowy: kapsuła ratunkowa (guided airdrop dart)
+
+## Zadanie
+Zaprojektuj drukowalny (PLA, dysza 0,4 mm) korpus kapsuły zrzutowej sterowanej 4 lotkami.
+Kapsuła spada pionowo ~${fmt(r.v,0)} m/s i koryguje tor lotkami w ostatnich ${fmt(r.Rb,0)} m.
+
+## Geometria zewnętrzna (mm) — NIE ZMIENIAĆ bez przeliczenia stabilności
+- średnica kadłuba: ${P.D}, długość: ${P.L}, dziób: ${P.noseType} ${P.Lnose} mm
+- 4 lotki w układzie X: nasada ${P.cr}, koniec ${P.ct}, rozpiętość ${P.s}, skos ${P.sweep}, krawędź natarcia ${P.xf} mm od dziobu
+- oś obrotu lotki: ${P.pivot}% cięciwy; zakres ruchu ±${P.defl}°
+- CEL: środek ciężkości ${fmt(r.xcg,0)} mm od dziobu (CP jest na ${fmt(r.xcp,0)} mm; zapas ${fmt(r.margin,2)} kalibru)
+
+## Komponenty do zabudowy (wymiary zweryfikowane, mm)
+- płytka Sipeed Maix Bit: 53,3 × 25,4 × 13,0 (~11 g) — przód, kamera patrzy w dół przez otwór w dziobie
+- kamera OV2640 na taśmie 75 mm: głowica ~9–10 kw. (ZMIERZ) — gniazdo w osi dziobu
+- bateria GNB 2S 300 mAh: 52,5 × 12 × 13,8 (15 g) — jak najbliżej dziobu
+- 2 × przetwornica MP1584EN: 22 × 17 × 4 (~2,5 g szt.)
+- 4 × serwo EMAX ES9251II: 18,02 × 7,91 × 16,8 (~4 g szt.) — wkręcane w ściankę przy lotkach, orczyk sprzęgnięty z osią lotki
+- poduszka dmuchana (ładunek): zwinięta ~80 × 60 × 20, ${P.mPil} g — komora wokół ${P.xPil}% długości
+- opcjonalnie antena w ogonie (~${P.mAnt} g)
+
+## Druk
+- PLA 1,24 g/cm³; ścianka ${P.walls} obwody (${fmt(P.walls*0.4,1)} mm); dziób/strefa uderzenia 4 obwody
+- szacowana masa: skorupa ${fmt(r.mShell,0)} g + lotki ${fmt(r.mFins,0)} g + wzmocnienia ${fmt(P.mExtra,0)} g; całość systemu ${fmt(r.mTot,0)} g (limit zrzutni 450–500 g)
+
+## Wymagania funkcjonalne
+- dostęp serwisowy do USB-C płytki i wymiany baterii bez rozklejania
+- tunel na przewody serw (przód → lotki), otwory wentylacyjne minimalne
+- mocowanie do zrzutni DJI Air 3 na grzbiecie (pętla/hak)
+- kadłub dzielony do druku bez podpór, łączenie na wkręty/zatrzaski
+
+## Pełne dane (JSON)
+\`\`\`json
+${JSON.stringify(d,null,2)}
+\`\`\`
+`;
+}
+
+let lastR=null;
+function update(){
+  lastR=compute();
+  draw3d(lastR);drawPhases(lastR);drawDim(lastR);drawTiles(lastR);drawChart(lastR);drawChecks(lastR);drawDimTable(lastR);
+}
+window.addEventListener("resize",()=>draw3d(lastR));
+const mq=matchMedia("(prefers-reduced-motion: no-preference)");
+(function spin(){if(mq.matches&&!userTouched){rotY+=0.003;draw3d(lastR);}requestAnimationFrame(spin);})();
+update();
+</script>

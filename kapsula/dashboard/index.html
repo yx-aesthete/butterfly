@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KAPSUŁA · PANEL ROZDZIELNI</title>
+<style>
+  :root{
+    --bg:#090c10; --panel:#0e141b; --panel2:#0b1016; --line:rgba(120,160,180,.12);
+    --ink:#cad6df; --mut:#677a86; --ok:#35d6a4; --warn:#f2b134; --bad:#ff5d5d;
+    --acc:#35d6a4; --grid:rgba(90,130,150,.05);
+    --mono:ui-monospace,"SF Mono","JetBrains Mono","Menlo",monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:
+      linear-gradient(0deg,var(--grid) 1px,transparent 1px) 0 0/100% 26px,
+      linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/26px 100%,
+      radial-gradient(1200px 600px at 70% -10%,#0f1720,var(--bg));
+    color:var(--ink); font-family:var(--mono); font-size:13px; letter-spacing:.2px;
+    padding:14px; min-height:100%;
+  }
+  .bar{display:flex;align-items:center;gap:14px;padding:10px 16px;margin-bottom:14px;
+    background:linear-gradient(180deg,#0f151c,#0b1016);border:1px solid var(--line);
+    border-radius:10px}
+  .brand{font-weight:700;letter-spacing:2px;color:var(--ink)}
+  .brand b{color:var(--acc)}
+  .pill{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border:1px solid var(--line);
+    border-radius:999px;color:var(--mut);text-transform:uppercase;font-size:11px;letter-spacing:1.5px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--bad);box-shadow:0 0 8px var(--bad)}
+  .dot.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+  .spacer{flex:1}
+  .clock{color:var(--mut);font-variant-numeric:tabular-nums}
+  select{font-family:var(--mono);background:#0d141b;color:var(--ink);border:1px solid var(--line);
+    border-radius:7px;padding:6px 8px;font-size:11px;max-width:190px}
+  #bConnect{background:#123a2e;border-color:rgba(53,214,164,.4);color:var(--ok)}
+  #bConnect.busy{background:#3a3312;border-color:rgba(242,177,52,.4);color:var(--warn)}
+  #bConnect.live{background:#3a1620;border-color:rgba(255,93,93,.4);color:var(--bad)}
+
+  .grid{display:grid;gap:14px;grid-template-columns:repeat(12,1fr);grid-auto-rows:minmax(10px,auto)}
+  .panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+    border-radius:10px;padding:12px 14px;position:relative;overflow:hidden}
+  .panel::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(600px 200px at 100% 0,rgba(53,214,164,.05),transparent)}
+  .ttl{display:flex;justify-content:space-between;align-items:center;
+    text-transform:uppercase;letter-spacing:2px;font-size:11px;color:var(--mut);margin-bottom:10px}
+  .ttl .idx{color:#3b4c57}
+  .big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:1px}
+  .unit{font-size:13px;color:var(--mut);font-weight:400}
+
+  /* kamera */
+  .cam{grid-column:span 5;grid-row:span 2}
+  .camwrap{position:relative;background:#05080b;border:1px solid var(--line);border-radius:8px;
+    aspect-ratio:4/3;overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .camwrap img{width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+  .cross{position:absolute;inset:0;pointer-events:none}
+  .nosig{position:absolute;color:var(--bad);letter-spacing:3px;font-size:14px;
+    text-shadow:0 0 12px rgba(255,93,93,.6)}
+  .corner{position:absolute;width:18px;height:18px;border:2px solid rgba(53,214,164,.5)}
+  .c1{top:8px;left:8px;border-right:0;border-bottom:0}
+  .c2{top:8px;right:8px;border-left:0;border-bottom:0}
+  .c3{bottom:8px;left:8px;border-right:0;border-top:0}
+  .c4{bottom:8px;right:8px;border-left:0;border-top:0}
+
+  .dist{grid-column:span 3}
+  .imu{grid-column:span 4;grid-row:span 2}
+  .servo{grid-column:span 3}
+  .sig{grid-column:span 4}
+  .logp{grid-column:span 12}
+
+  /* paski */
+  .bars{display:flex;flex-direction:column;gap:9px;margin-top:6px}
+  .row{display:grid;grid-template-columns:22px 1fr 62px;align-items:center;gap:8px}
+  .row .lab{color:var(--mut)}
+  .track{height:10px;background:#0a1218;border:1px solid var(--line);border-radius:5px;position:relative;overflow:hidden}
+  .fillC{position:absolute;top:0;bottom:0;left:50%;background:var(--acc);opacity:.85}
+  .val{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+
+  /* dystans segmenty */
+  .seg{display:flex;gap:3px;margin:10px 0}
+  .seg i{flex:1;height:16px;border-radius:2px;background:#0f1a20;border:1px solid var(--line)}
+
+  /* horyzont */
+  canvas{display:block;border:1px solid var(--line);border-radius:8px;background:#05080b}
+
+  /* serwa suwaki */
+  .sv{display:flex;flex-direction:column;gap:12px;margin-top:4px}
+  .sv .r{display:grid;grid-template-columns:64px 1fr 44px;align-items:center;gap:10px}
+  input[type=range]{-webkit-appearance:none;height:6px;border-radius:3px;
+    background:linear-gradient(90deg,#132029,#1a2c36);outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+    background:var(--acc);border:2px solid #0a0f13;box-shadow:0 0 8px rgba(53,214,164,.6);cursor:pointer}
+  button{font-family:var(--mono);background:#12202a;color:var(--ink);border:1px solid var(--line);
+    border-radius:7px;padding:9px 14px;letter-spacing:1.5px;text-transform:uppercase;font-size:11px;cursor:pointer}
+  button:hover{border-color:var(--acc);color:var(--acc)}
+  button:active{transform:translateY(1px)}
+  .btnrow{display:flex;gap:10px;margin-top:6px;flex-wrap:wrap}
+
+  .leds{display:flex;gap:18px;margin-top:6px}
+  .led{display:flex;align-items:center;gap:8px;color:var(--mut);text-transform:uppercase;letter-spacing:1px;font-size:11px}
+
+  .console{background:#05080b;border:1px solid var(--line);border-radius:8px;height:150px;overflow:auto;
+    padding:8px 10px;font-size:12px;color:#8fa6b0;line-height:1.5}
+  .console b{color:var(--acc)}
+
+  @media(max-width:1200px){
+    .cam{grid-column:span 12}.dist{grid-column:span 4}.imu{grid-column:span 8;grid-row:auto}
+    .servo{grid-column:span 6}.sig{grid-column:span 6}
+  }
+  @media(max-width:760px){
+    .grid{grid-template-columns:repeat(2,1fr)}
+    .cam,.dist,.imu,.servo,.sig,.logp{grid-column:span 2;grid-row:auto}
+  }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <div class="brand">◈ KAPSUŁA <b>/</b> PANEL ROZDZIELNI</div>
+    <span class="pill"><span class="dot" id="dLink"></span><span id="tLink">ROZŁĄCZONO</span></span>
+    <span class="pill">FPS <span class="clock" id="tFps">–</span></span>
+    <span class="pill">Δt <span class="clock" id="tUp">–</span></span>
+    <div class="spacer"></div>
+    <select id="portSel" title="port płytki"></select>
+    <button id="bConnect">● Połącz</button>
+    <div class="clock" id="clk">--:--:--</div>
+  </div>
+
+  <div class="grid">
+    <!-- KAMERA -->
+    <section class="panel cam">
+      <div class="ttl"><span>Podgląd kamery</span><span class="idx">CAM · OV2640</span></div>
+      <div class="camwrap">
+        <img id="cam" alt="">
+        <div class="corner c1"></div><div class="corner c2"></div>
+        <div class="corner c3"></div><div class="corner c4"></div>
+        <svg class="cross" viewBox="0 0 100 75">
+          <line x1="50" y1="30" x2="50" y2="45" stroke="rgba(53,214,164,.5)" stroke-width=".6"/>
+          <line x1="42" y1="37.5" x2="58" y2="37.5" stroke="rgba(53,214,164,.5)" stroke-width=".6"/>
+        </svg>
+        <div class="nosig" id="noSig">◼ BRAK SYGNAŁU</div>
+      </div>
+    </section>
+
+    <!-- DYSTANS -->
+    <section class="panel dist">
+      <div class="ttl"><span>Odległość HC-SR04</span><span class="idx">02</span></div>
+      <div><span class="big" id="dCm">––</span> <span class="unit">cm</span></div>
+      <div class="seg" id="dSeg"></div>
+      <div class="unit" id="dNote">czekam na echo…</div>
+    </section>
+
+    <!-- IMU -->
+    <section class="panel imu">
+      <div class="ttl"><span>IMU · MPU-6050</span><span class="idx">03</span></div>
+      <div style="display:flex;gap:14px;align-items:flex-start">
+        <canvas id="horizon" width="150" height="150"></canvas>
+        <div style="flex:1">
+          <div class="unit" style="margin-bottom:4px">AKCEL [g]</div>
+          <div class="bars" id="acc"></div>
+          <div class="unit" style="margin:10px 0 4px">ŻYRO [°/s]</div>
+          <div class="bars" id="gyr"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SERWA -->
+    <section class="panel servo">
+      <div class="ttl"><span>Serwa / lotki</span><span class="idx">04</span></div>
+      <div class="sv" id="sv"></div>
+      <div class="btnrow"><button id="bCenter">Środek</button><button id="bWave">Fala test</button></div>
+    </section>
+
+    <!-- SYGNALIZACJA -->
+    <section class="panel sig">
+      <div class="ttl"><span>Sygnalizacja / status czujników</span><span class="idx">05</span></div>
+      <div class="leds">
+        <div class="led"><span class="dot" id="lMpu"></span>MPU</div>
+        <div class="led"><span class="dot" id="lCam"></span>KAMERA</div>
+        <div class="led"><span class="dot" id="lHc"></span>HC-SR04</div>
+      </div>
+      <div class="btnrow">
+        <button id="bBeep">▶ Buzzer (pip×2)</button>
+        <button id="bBeep5">▶ Buzzer (×5)</button>
+      </div>
+    </section>
+
+    <!-- LOG -->
+    <section class="panel logp">
+      <div class="ttl"><span>Dziennik zdarzeń</span><span class="idx">06</span></div>
+      <div class="console" id="log"></div>
+    </section>
+  </div>
+
+<script>
+const $=s=>document.querySelector(s);
+function post(cmd){fetch('/cmd',{method:'POST',body:cmd}).catch(()=>{});}
+
+// budowa paskow accel/gyro
+const AXES=['X','Y','Z'];
+function mkBars(host){AXES.forEach(a=>{
+  const r=document.createElement('div');r.className='row';
+  r.innerHTML=`<span class="lab">${a}</span><div class="track"><div class="fillC"></div></div><span class="val">0</span>`;
+  host.appendChild(r);});}
+mkBars($('#acc'));mkBars($('#gyr'));
+function setBars(host,vals,max,fmt){[...host.children].forEach((r,i)=>{
+  const v=vals[i], f=Math.max(-1,Math.min(1,v/max)), fill=r.querySelector('.fillC');
+  fill.style.width=Math.abs(f)*50+'%';
+  fill.style.left=f>=0?'50%':(50+f*50)+'%';
+  fill.style.background=Math.abs(f)>.85?'var(--warn)':'var(--acc)';
+  r.querySelector('.val').textContent=fmt(v);});}
+
+// segmenty dystansu
+const NSEG=16;for(let i=0;i<NSEG;i++){const el=document.createElement('i');$('#dSeg').appendChild(el);}
+function setDist(cm){
+  const segs=$('#dSeg').children, n=$('#dCm'), note=$('#dNote');
+  if(cm<0){n.textContent='––';note.textContent='brak echa — sprawdź HC-SR04';
+    [...segs].forEach(s=>s.style.background='#0f1a20');return;}
+  n.textContent=cm.toFixed(0);
+  const frac=Math.min(1,cm/450), lit=Math.round(frac*NSEG);
+  const col=cm<50?'var(--bad)':cm<150?'var(--warn)':'var(--ok)';
+  note.textContent=cm<50?'BLISKO':cm<150?'średnio':'daleko';
+  [...segs].forEach((s,i)=>s.style.background=i<lit?col:'#0f1a20');
+}
+
+// horyzont z akcelerometru
+const hz=$('#horizon'),hc=hz.getContext('2d');
+function horizon(ax,ay,az){
+  const roll=Math.atan2(ay,az), pitch=Math.atan2(-ax,Math.hypot(ay,az));
+  const w=hz.width,h=hz.height,cx=w/2,cy=h/2,R=68;
+  hc.clearRect(0,0,w,h);hc.save();
+  hc.beginPath();hc.arc(cx,cy,R,0,7);hc.clip();
+  hc.translate(cx,cy);hc.rotate(roll);
+  const off=pitch*90;
+  hc.fillStyle='#123';hc.fillRect(-R,-R,2*R,R+off);       // niebo
+  hc.fillStyle='#0a1a16';hc.fillRect(-R,off,2*R,R+off+R); // ziemia
+  hc.strokeStyle='var(--acc)';hc.lineWidth=1.4;
+  hc.beginPath();hc.moveTo(-R,off);hc.lineTo(R,off);hc.stroke();
+  hc.restore();
+  hc.strokeStyle='rgba(120,160,180,.4)';hc.lineWidth=1;
+  hc.beginPath();hc.arc(cx,cy,R,0,7);hc.stroke();
+  hc.strokeStyle='var(--warn)';hc.lineWidth=2;
+  hc.beginPath();hc.moveTo(cx-20,cy);hc.lineTo(cx-6,cy);
+  hc.moveTo(cx+6,cy);hc.lineTo(cx+20,cy);hc.moveTo(cx,cy-4);hc.lineTo(cx,cy);hc.stroke();
+}
+
+// serwa suwaki
+const SV=[0,1,2,3];
+SV.forEach(i=>{
+  const r=document.createElement('div');r.className='r';
+  r.innerHTML=`<span class="unit">S${i+1}·lotka</span>
+    <input type="range" min="30" max="150" value="90" id="sv${i}">
+    <span class="val" id="svv${i}">90°</span>`;
+  $('#sv').appendChild(r);
+  const inp=r.querySelector('input');
+  inp.addEventListener('input',()=>{$('#svv'+i).textContent=inp.value+'°';post('S '+i+' '+inp.value);});
+});
+$('#bCenter').onclick=()=>{post('C');SV.forEach(i=>{$('#sv'+i).value=90;$('#svv'+i).textContent='90°';});};
+$('#bWave').onclick=async()=>{for(const d of[60,120,90]){SV.forEach(i=>post('S '+i+' '+d));await new Promise(r=>setTimeout(r,350));}};
+$('#bBeep').onclick=()=>post('B 2');
+$('#bBeep5').onclick=()=>post('B 5');
+
+// --- polaczenie: przycisk Polacz / Rozlacz + wybor portu ---
+const CONNTXT={idle:'ROZŁĄCZONO',connecting:'ŁĄCZENIE…',live:'ONLINE',error:'BŁĄD'};
+let lastPorts='';
+function renderPorts(ports,cur){
+  const sel=$('#portSel');const key=(ports||[]).join('|');
+  if(key===lastPorts)return;lastPorts=key;
+  sel.innerHTML='';
+  if(!ports||!ports.length){const o=document.createElement('option');
+    o.textContent='(brak portu — podłącz płytkę)';o.value='';sel.appendChild(o);return;}
+  ports.forEach(p=>{const o=document.createElement('option');o.value=p;
+    o.textContent=p.replace('/dev/cu.','');if(p===cur)o.selected=true;sel.appendChild(o);});
+}
+$('#bConnect').onclick=()=>{
+  const conn=$('#bConnect').dataset.conn||'idle';
+  if(conn==='live'||conn==='connecting'){fetch('/disconnect',{method:'POST'});}
+  else{const port=$('#portSel').value;
+    fetch('/connect',{method:'POST',body:JSON.stringify({port:port||null})});}
+};
+function renderConn(st){
+  const b=$('#bConnect'),c=st.conn||'idle';b.dataset.conn=c;
+  b.classList.toggle('busy',c==='connecting'||c==='error');
+  b.classList.toggle('live',c==='live');
+  b.textContent=(c==='live')?'■ Rozłącz':(c==='connecting')?'… Łączę':'● Połącz';
+  renderPorts(st.ports,st.port);
+}
+
+// LED-y statusu
+function setDot(el,on){el.classList.toggle('on',!!on);}
+let t0=null;
+function tick(st){
+  renderConn(st);
+  setDot($('#dLink'),st.online);$('#tLink').textContent=CONNTXT[st.conn]||'ROZŁĄCZONO';
+  if(!st.online)t0=null;
+  $('#tFps').textContent=(st.fps||0).toFixed(1);
+  if(st.t){if(t0===null)t0=st.t;$('#tUp').textContent=Math.round((st.t-t0)/1000)+'s';}
+  setBars($('#acc'),st.acc,1.2,v=>v.toFixed(2));
+  setBars($('#gyr'),st.gyr,250,v=>v.toFixed(0));
+  horizon(st.acc[0],st.acc[1],st.acc[2]);
+  setDist(st.dist);
+  setDot($('#lMpu'),st.sensors&&st.sensors.mpu);
+  setDot($('#lCam'),st.sensors&&st.sensors.cam);
+  setDot($('#lHc'),st.sensors&&st.sensors.hc);
+  $('#noSig').style.display=(st.online&&st.sensors&&st.sensors.cam)?'none':'block';
+  // suwaki: aktualizuj tylko gdy nie ruszasz
+  (st.servos||[]).forEach((v,i)=>{const inp=$('#sv'+i);
+    if(inp&&document.activeElement!==inp){inp.value=v;$('#svv'+i).textContent=v+'°';}});
+  // log
+  const lg=$('#log');const txt=(st.log||[]).map(l=>l.replace(/(plytka:|host ->|demo)/,'<b>$1</b>')).join('<br>');
+  if(lg.dataset.n!=(st.log||[]).length){lg.innerHTML=txt;lg.dataset.n=(st.log||[]).length;lg.scrollTop=lg.scrollHeight;}
+}
+
+// SSE
+const es=new EventSource('/stream');
+es.onmessage=e=>{try{tick(JSON.parse(e.data));}catch(_){}};
+es.onerror=()=>{setDot($('#dLink'),false);$('#tLink').textContent='MOSTEK OFFLINE';};
+
+// kamera odswiezanie
+setInterval(()=>{const im=$('#cam');const n=new Image();
+  n.onload=()=>{im.src=n.src;};n.src='/frame?'+Date.now();},140);
+setInterval(()=>{$('#clk').textContent=new Date().toLocaleTimeString('pl-PL');},1000);
+</script>
+</body>
+</html>

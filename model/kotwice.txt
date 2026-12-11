@@ -1,0 +1,3 @@
+anchor = (0.15492, 0.31534, 0.45506, 0.63994, 0.9543, 1.26314, 1.73883, 2.42566, 3.43215, 4.25699)
+klasy = ["BMP-BMD", "BTR", "KAMAZ", "MTLB", "Person", "REB", "RLS", "RSZO", "SAU", "TANK", "URAL", "ZRK"]
+wyjscia = kpu.set_outputs(task, 0, 7, 7, 85)

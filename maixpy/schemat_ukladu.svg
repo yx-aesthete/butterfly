@@ -1,0 +1,158 @@
+<svg viewBox="0 0 1280 940" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif">
+  <rect x="0" y="0" width="1280" height="940" fill="#ffffff"/>
+  <defs>
+    <style>
+      .blok { fill:#f5f7fa; stroke:#37474f; stroke-width:2; rx:8; }
+      .tyt  { font-size:17px; font-weight:bold; fill:#263238; }
+      .pin  { font-size:14px; fill:#263238; }
+      .maly { font-size:12.5px; fill:#546e7a; }
+      .w5v  { stroke:#d32f2f; stroke-width:3; fill:none; }
+      .wgnd { stroke:#212121; stroke-width:3; fill:none; }
+      .w33  { stroke:#7b1fa2; stroke-width:2.5; fill:none; }
+      .wsig { stroke:#f9a825; stroke-width:2.5; fill:none; }
+      .wi2c { stroke:#1565c0; stroke-width:2.5; fill:none; }
+      .et   { font-size:12.5px; font-weight:bold; }
+    </style>
+  </defs>
+
+  <text x="640" y="34" text-anchor="middle" font-size="24" font-weight="bold" fill="#263238">SCHEMAT PODŁĄCZENIOWY KAPSUŁY — Maix Bit + 4× serwo + HC-SR04 + MPU-6050</text>
+
+  <!-- ================= TOR ZASILANIA ================= -->
+  <rect x="40" y="70" width="170" height="110" class="blok"/>
+  <text x="125" y="95" text-anchor="middle" class="tyt">AKUMULATOR</text>
+  <text x="125" y="117" text-anchor="middle" class="pin">Li-Po 1S 3.7 V</text>
+  <text x="125" y="136" text-anchor="middle" class="maly">(53.5 × 13 × 14.8)</text>
+  <text x="200" y="102" class="et" fill="#d32f2f">+</text>
+  <text x="200" y="168" class="et" fill="#212121">−</text>
+
+  <!-- wlacznik -->
+  <line x1="210" y1="97" x2="268" y2="97" class="w5v"/>
+  <rect x="268" y="76" width="120" height="42" class="blok"/>
+  <text x="328" y="96" text-anchor="middle" class="tyt" font-size="15">WŁĄCZNIK</text>
+  <text x="328" y="111" text-anchor="middle" class="maly">suwakowy, w linii +</text>
+
+  <line x1="388" y1="97" x2="446" y2="97" class="w5v"/>
+  <rect x="446" y="70" width="210" height="110" class="blok"/>
+  <text x="551" y="95" text-anchor="middle" class="tyt">STEP-UP 5 V</text>
+  <text x="551" y="115" text-anchor="middle" class="pin">np. MT3608, min. 2 A</text>
+  <text x="551" y="134" text-anchor="middle" class="maly">IN: 3.0–4.2 V → OUT: 5.0 V</text>
+  <text x="551" y="152" text-anchor="middle" class="maly">(bateria 2S? → BEC 5V zamiast)</text>
+
+  <!-- szyny -->
+  <line x1="656" y1="97" x2="1240" y2="97" class="w5v"/>
+  <text x="1170" y="90" class="et" fill="#d32f2f">szyna +5 V</text>
+  <line x1="210" y1="162" x2="1240" y2="162" class="wgnd"/>
+  <text x="1160" y="181" class="et" fill="#212121">szyna GND (wspólna!)</text>
+
+  <!-- kondensator przy serwach -->
+  <line x1="1060" y1="97" x2="1060" y2="120" class="w5v"/>
+  <line x1="1044" y1="120" x2="1076" y2="120" stroke="#263238" stroke-width="3"/>
+  <line x1="1044" y1="130" x2="1076" y2="130" stroke="#263238" stroke-width="3"/>
+  <line x1="1060" y1="130" x2="1060" y2="162" class="wgnd"/>
+  <text x="1084" y="130" class="maly">470–1000 µF</text>
+  <text x="1084" y="144" class="maly">(szpilki prądowe serw)</text>
+
+  <!-- ================= MAIX BIT ================= -->
+  <rect x="70" y="270" width="290" height="470" class="blok"/>
+  <text x="215" y="298" text-anchor="middle" class="tyt">SIPEED MAIX BIT (K210)</text>
+  <text x="215" y="317" text-anchor="middle" class="maly">kamera OV2640 na taśmie (złącze DVP)</text>
+  <text x="215" y="333" text-anchor="middle" class="maly">microSD w slocie — IO26–29 ZAJĘTE</text>
+  <text x="215" y="349" text-anchor="middle" class="maly">IO4/5 = USB, IO16 = boot, IO18–20 = mikrofon</text>
+
+  <!-- piny zasilania -->
+  <text x="90" y="382" class="pin" font-weight="bold" fill="#d32f2f">5V  ●</text>
+  <line x1="140" y1="377" x2="170" y2="377" class="w5v"/>
+  <line x1="170" y1="377" x2="170" y2="230" class="w5v"/><line x1="170" y1="230" x2="700" y2="230" class="w5v"/><line x1="700" y1="230" x2="700" y2="97" class="w5v"/>
+  <text x="90" y="412" class="pin" font-weight="bold">GND ●</text>
+  <line x1="140" y1="407" x2="188" y2="407" class="wgnd"/>
+  <line x1="188" y1="407" x2="188" y2="248" class="wgnd"/><line x1="188" y1="248" x2="726" y2="248" class="wgnd"/><line x1="726" y1="248" x2="726" y2="162" class="wgnd"/>
+  <text x="90" y="442" class="pin" font-weight="bold" fill="#7b1fa2">3V3 ●</text>
+
+  <!-- piny serw -->
+  <text x="90" y="492" class="pin" font-weight="bold" fill="#b28900">IO17 ●  serwo S1 (lotka 0°)</text>
+  <text x="90" y="522" class="pin" font-weight="bold" fill="#b28900">IO24 ●  serwo S2 (lotka 90°)</text>
+  <text x="90" y="552" class="pin" font-weight="bold" fill="#b28900">IO25 ●  serwo S3 (lotka 180°)</text>
+  <text x="90" y="582" class="pin" font-weight="bold" fill="#b28900">IO33 ●  serwo S4 (lotka 270°)</text>
+
+  <!-- piny HC / MPU / LED -->
+  <text x="90" y="626" class="pin" font-weight="bold" fill="#2e7d32">IO21 ●  TRIG → HC-SR04</text>
+  <text x="90" y="650" class="pin" font-weight="bold" fill="#2e7d32">IO22 ●  ECHO ← (przez dzielnik!)</text>
+  <text x="90" y="686" class="pin" font-weight="bold" fill="#1565c0">IO30 ●  SDA → MPU-6050</text>
+  <text x="90" y="710" class="pin" font-weight="bold" fill="#1565c0">IO31 ●  SCL → MPU-6050</text>
+  <text x="90" y="734" class="pin" font-weight="bold" fill="#c62828">IO35 ●  LED statusu</text>
+
+  <!-- ================= SERWA ================= -->
+  <g>
+    <rect x="900" y="270" width="330" height="82" class="blok"/>
+    <text x="1065" y="292" text-anchor="middle" class="tyt" font-size="15">SERWO S1 — lotka 0°</text>
+    <text x="920" y="313" class="pin">żółty = sygnał (IO17)</text>
+    <text x="920" y="331" class="pin">pomarańczowy = +5 V   ·   brązowy = GND</text>
+    <rect x="900" y="366" width="330" height="82" class="blok"/>
+    <text x="1065" y="388" text-anchor="middle" class="tyt" font-size="15">SERWO S2 — lotka 90°</text>
+    <text x="920" y="409" class="pin">żółty = sygnał (IO24)</text>
+    <text x="920" y="427" class="pin">pomarańczowy = +5 V   ·   brązowy = GND</text>
+    <rect x="900" y="462" width="330" height="82" class="blok"/>
+    <text x="1065" y="484" text-anchor="middle" class="tyt" font-size="15">SERWO S3 — lotka 180°</text>
+    <text x="920" y="505" class="pin">żółty = sygnał (IO25)</text>
+    <text x="920" y="523" class="pin">pomarańczowy = +5 V   ·   brązowy = GND</text>
+    <rect x="900" y="558" width="330" height="82" class="blok"/>
+    <text x="1065" y="580" text-anchor="middle" class="tyt" font-size="15">SERWO S4 — lotka 270°</text>
+    <text x="920" y="601" class="pin">żółty = sygnał (IO33)</text>
+    <text x="920" y="619" class="pin">pomarańczowy = +5 V   ·   brązowy = GND</text>
+  </g>
+
+  <!-- linie sygnalowe serw -->
+  <line x1="360" y1="487" x2="900" y2="303" class="wsig"/>
+  <line x1="360" y1="517" x2="900" y2="399" class="wsig"/>
+  <line x1="360" y1="547" x2="900" y2="495" class="wsig"/>
+  <line x1="360" y1="577" x2="900" y2="591" class="wsig"/>
+  <!-- zasilanie serw ze szyn -->
+  <line x1="1240" y1="97" x2="1240" y2="640" class="w5v"/>
+  <line x1="1230" y1="303" x2="1240" y2="303" class="w5v"/>
+  <line x1="1230" y1="399" x2="1240" y2="399" class="w5v"/>
+  <line x1="1230" y1="495" x2="1240" y2="495" class="w5v"/>
+  <line x1="1230" y1="591" x2="1240" y2="591" class="w5v"/>
+  <text x="1246" y="360" class="et" fill="#d32f2f" transform="rotate(90 1246 360)">+5V do 4 serw</text>
+
+  <!-- ================= HC-SR04 ================= -->
+  <rect x="430" y="640" width="330" height="150" class="blok"/>
+  <text x="595" y="664" text-anchor="middle" class="tyt">HC-SR04 (ultradźwiękowy)</text>
+  <text x="450" y="688" class="pin" fill="#d32f2f">VCC → +5 V (szyna)</text>
+  <text x="450" y="708" class="pin">GND → szyna GND</text>
+  <text x="450" y="728" class="pin" fill="#2e7d32">TRIG ← IO21 (bezpośrednio)</text>
+  <text x="450" y="748" class="pin" fill="#2e7d32">ECHO → [1 kΩ] → IO22, oraz 2 kΩ do GND</text>
+  <text x="450" y="766" class="maly" font-weight="bold" fill="#c62828">UWAGA: ECHO daje 5 V — dzielnik OBOWIĄZKOWY</text>
+  <text x="450" y="781" class="maly" font-weight="bold" fill="#c62828">(K210 znosi tylko 3.3 V!)</text>
+  <line x1="360" y1="621" x2="430" y2="700" class="wsig" stroke="#2e7d32"/>
+  <line x1="360" y1="645" x2="430" y2="740" class="wsig" stroke="#2e7d32"/>
+
+  <!-- ================= MPU-6050 ================= -->
+  <rect x="820" y="680" width="330" height="140" class="blok"/>
+  <text x="985" y="704" text-anchor="middle" class="tyt">MPU-6050 (GY-521, żyro+akcel)</text>
+  <text x="840" y="728" class="pin" fill="#7b1fa2">VCC → 3V3 z Maix Bita (NIE 5 V!)</text>
+  <text x="840" y="748" class="pin">GND → szyna GND   ·   AD0 → GND (adres 0x68)</text>
+  <text x="840" y="768" class="pin" fill="#1565c0">SDA ← IO30   ·   SCL ← IO31</text>
+  <text x="840" y="788" class="maly">INT — niepodłączony · montaż płasko, osie wzdłuż osi kapsuły</text>
+  <line x1="360" y1="681" x2="820" y2="760" class="wi2c"/>
+  <line x1="360" y1="705" x2="820" y2="775" class="wi2c"/>
+  <line x1="146" y1="437" x2="60" y2="437" class="w33"/><line x1="60" y1="437" x2="60" y2="860" class="w33"/><line x1="60" y1="860" x2="985" y2="860" class="w33"/><line x1="985" y1="860" x2="985" y2="820" class="w33"/>
+  <text x="480" y="853" class="et" fill="#7b1fa2">3V3 → MPU-6050</text>
+
+  <!-- ================= LED ================= -->
+  <rect x="430" y="640" width="0" height="0"/>
+  <rect x="180" y="790" width="220" height="80" class="blok"/>
+  <text x="290" y="814" text-anchor="middle" class="tyt" font-size="15">LED statusu</text>
+  <text x="200" y="836" class="pin">IO35 → 330 Ω → LED → GND</text>
+  <text x="200" y="854" class="maly">mruga = szukam / świeci = cel</text>
+  <line x1="360" y1="729" x2="290" y2="790" class="wsig" stroke="#c62828"/>
+
+  <!-- legenda -->
+  <g>
+    <rect x="900" y="180" width="330" height="66" fill="#ffffff" stroke="#b0bec5" stroke-width="1"/>
+    <line x1="915" y1="198" x2="950" y2="198" class="w5v"/><text x="958" y="203" class="maly">+5 V</text>
+    <line x1="1005" y1="198" x2="1040" y2="198" class="wgnd"/><text x="1048" y="203" class="maly">GND</text>
+    <line x1="1095" y1="198" x2="1130" y2="198" class="w33"/><text x="1138" y="203" class="maly">3.3 V</text>
+    <line x1="915" y1="226" x2="950" y2="226" class="wsig"/><text x="958" y="231" class="maly">PWM/sygnał</text>
+    <line x1="1040" y1="226" x2="1075" y2="226" class="wi2c"/><text x="1083" y="231" class="maly">I2C</text>
+  </g>
+</svg>

@@ -1,0 +1,22 @@
+import time
+import sensor
+sensor.reset(dual_buff=False)
+sensor.set_pixformat(sensor.RGB565)
+sensor.set_framesize(sensor.QVGA)
+sensor.skip_frames(40)
+print("=== BALANS BIELI / EKSPOZYCJA ===")
+for i in range(3):
+    img = sensor.snapshot()
+    s = img.get_statistics()
+    print("proba %d: L=%3d A=%+4d B=%+4d" % (i + 1, s.l_mean(), s.a_mean(), s.b_mean()))
+    time.sleep(0.5)
+print("A/B blisko 0 = kolor OK; A silnie ujemne = zielona dominanta")
+# wymus staly balans i ekspozycje (jak na drona: bez skakania AWB)
+sensor.set_auto_whitebal(False)
+sensor.set_auto_gain(False, gain_db=12)
+sensor.set_auto_exposure(False, exposure_us=8000)
+sensor.skip_frames(30)
+img = sensor.snapshot()
+s = img.get_statistics()
+print("po WYMUSZENIU AWB/AE: L=%3d A=%+4d B=%+4d" % (s.l_mean(), s.a_mean(), s.b_mean()))
+print("=== KONIEC ===")

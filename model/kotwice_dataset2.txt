@@ -1,0 +1,4 @@
+anchor = (0.19638, 0.37955, 0.32553, 0.84475, 0.71211, 1.23264, 0.99711, 0.60965, 1.74468, 1.6286)
+klasy = ["person", "vehicle"]
+wyjscia = kpu.set_outputs(task, 0, 7, 7, 35)
+# sensor: QVGA 320x240 + obiektyw 6mm; final: VGA+windowing -> 224

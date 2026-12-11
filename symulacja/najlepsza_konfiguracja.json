@@ -1,0 +1,36 @@
+{
+  "kadlub": {
+    "srednica": 85,
+    "dlugosc": 244,
+    "dziob": 51,
+    "scianki_obwody": 2
+  },
+  "lotki": {
+    "nasada": 39,
+    "koniec": 33,
+    "rozpietosc": 75,
+    "skos": 9,
+    "pozycja": 179,
+    "wychylenie": 16
+  },
+  "masy": {
+    "poduszka_g": 235,
+    "calkowita_g": 415,
+    "szkielet_g": 121,
+    "pozycja_poduszki_proc": 32
+  },
+  "wyniki": {
+    "CEP50_m": 2.86,
+    "zapas_stabilnosci": 0.59,
+    "predkosc_m_s": 30.0,
+    "serwo_proc": 8,
+    "energia_J": 187,
+    "Cd": 1.3
+  },
+  "zalozenia": {
+    "limit_masy_g": 540.0,
+    "cel_CEP50_m": 4.0,
+    "H0_m": 80.0,
+    "kamera": "VGA zoom: plama 60 m, czlowiek 33 m"
+  }
+}
